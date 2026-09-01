@@ -8,81 +8,81 @@ export type Campaign = {
 };
 
 export const defaultCampaignsByTenant: Record<string, Campaign[]> = {
-  luma: [
+  kalidad: [
     {
-      id: "luma-buy-9",
-      name: "Buy 9 get 1",
+      id: "kalidad-buy-9",
+      name: "Buy 9 Get 1 Free",
       reward: "Free Spanish Latte",
-      scans: 428,
-      redeemed: 74,
+      scans: 482,
+      redeemed: 89,
       color: "bg-primary",
     },
     {
-      id: "luma-student",
-      name: "Student hour",
-      reward: "20% off iced drinks",
+      id: "kalidad-student",
+      name: "Student Hour Stamp",
+      reward: "20% off any iced brew",
       scans: 312,
       redeemed: 96,
       color: "bg-moss",
     },
     {
-      id: "luma-rainy",
-      name: "Rainy day ₱99",
-      reward: "₱99 pour-over",
-      scans: 184,
-      redeemed: 42,
+      id: "kalidad-croissant",
+      name: "Pastry Pair Perk",
+      reward: "Free Butter Croissant",
+      scans: 194,
+      redeemed: 45,
       color: "bg-clay",
     },
   ],
-  quiet: [
+  here: [
     {
-      id: "quiet-study",
-      name: "Study streak",
-      reward: "Free cold brew",
+      id: "here-study-streak",
+      name: "Clark Study Pass",
+      reward: "Free Sea Salt Einspänner",
+      scans: 395,
+      redeemed: 72,
+      color: "bg-primary",
+    },
+    {
+      id: "here-croffle",
+      name: "Croffle Club",
+      reward: "Free Injeolmi Croffle",
       scans: 268,
       redeemed: 58,
-      color: "bg-primary",
-    },
-    {
-      id: "quiet-late",
-      name: "Late night refill",
-      reward: "Half-price refill",
-      scans: 196,
-      redeemed: 51,
       color: "bg-moss",
     },
     {
-      id: "quiet-pastry",
-      name: "Pastry pair",
-      reward: "Free cookie add-on",
-      scans: 144,
-      redeemed: 37,
+      id: "here-night-owl",
+      name: "Late Night Refill",
+      reward: "₱50 Americano refill",
+      scans: 210,
+      redeemed: 53,
       color: "bg-clay",
     },
   ],
-  slowbrew: [
+  amand: [
     {
-      id: "slowbrew-beans",
-      name: "Bean club",
-      reward: "10% off retail beans",
-      scans: 351,
-      redeemed: 83,
+      id: "amand-garden-pass",
+      name: "Garden Loyalty Passport",
+      reward: "Free Ube Cloud Einspänner",
+      scans: 430,
+      redeemed: 94,
       color: "bg-primary",
     },
     {
-      id: "slowbrew-workshop",
-      name: "Workshop pass",
-      reward: "Free tasting slot",
-      scans: 126,
-      redeemed: 34,
+      id: "amand-cheesecake",
+      name: "Cheesecake Craver",
+      reward: "Free Slice of Basque Cheesecake",
+      scans: 285,
+      redeemed: 67,
       color: "bg-moss",
     },
     {
-      id: "slowbrew-filter",
-      name: "Filter Friday",
-      reward: "₱120 hand brew",
-      scans: 208,
-      redeemed: 49,
+      id: "amand-pourover",
+      name: "Pour-over Friday",
+      reward: "₱120 Single-Origin Brew",
+      scans: 175,
+      redeemed: 41,
       color: "bg-clay",
     },
   ],
@@ -91,7 +91,7 @@ export const defaultCampaignsByTenant: Record<string, Campaign[]> = {
 export const campaignStorageKey = (tenantId: string) => `kapehan.ownerCampaigns.${tenantId}`;
 
 export function loadCampaignsForTenant(tenantId: string) {
-  const defaults = defaultCampaignsByTenant[tenantId] ?? defaultCampaignsByTenant.luma;
+  const defaults = defaultCampaignsByTenant[tenantId] ?? defaultCampaignsByTenant.kalidad;
   if (typeof localStorage === "undefined") return defaults;
 
   const savedCampaigns = localStorage.getItem(campaignStorageKey(tenantId));

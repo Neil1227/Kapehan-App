@@ -3,11 +3,18 @@ import { useEffect, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { TenantHeader } from "@/components/TenantHeader";
 import { useTheme } from "@/components/ThemeProvider";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { cafeService } from "@/services/cafe.service";
 import { Pencil, User } from "lucide-react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/owner/profile")({
   head: () => ({ meta: [{ title: "Profile · Kapéhan Owner" }] }),
-  component: ProfilePage,
+  component: () => (
+    <ProtectedRoute requiredRole="owner">
+      <ProfilePage />
+    </ProtectedRoute>
+  ),
 });
 
 function ProfilePage() {
@@ -29,26 +36,33 @@ function ProfilePage() {
     setNameInput(tenant.name);
   }, [tenant.name]);
 
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      setLogoPreview(dataUrl);
-      setTenantMeta({ logo: dataUrl });
-    };
-    reader.readAsDataURL(file);
+    try {
+      const logoUrl = await cafeService.uploadCafeLogo(tenant.id, file);
+      setLogoPreview(logoUrl);
+      setTenantMeta({ logo: logoUrl });
+      toast.success("Café brand logo updated!");
+    } catch (e) {
+      toast.error("Failed to upload logo.");
+    }
   };
 
-  const handleNameSave = () => {
-    setTenantMeta({ name: nameInput });
+  const handleNameSave = async () => {
+    if (!nameInput.trim()) return;
+    await cafeService.updateCafe(tenant.id, { name: nameInput.trim() });
+    setTenantMeta({ name: nameInput.trim() });
     setEditingName(false);
+    toast.success("Café brand name saved!");
   };
 
-  const handleAddressSave = () => {
-    setTenantMeta({ address: addressInput });
+  const handleAddressSave = async () => {
+    if (!addressInput.trim()) return;
+    await cafeService.updateCafe(tenant.id, { address: addressInput.trim() });
+    setTenantMeta({ address: addressInput.trim() });
+    toast.success("Café location updated!");
   };
 
   const mapAddress = tenant.address ?? addressInput ?? tenant.location ?? tenant.area;
@@ -108,7 +122,7 @@ function ProfilePage() {
             </div>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid gap-3">
             <div className="rounded-3xl border border-border/70 bg-background p-4">
               <div className="flex items-center gap-4">
                 <div className="h-16 w-16 overflow-hidden rounded-3xl bg-secondary/20 grid place-items-center">

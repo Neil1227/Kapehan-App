@@ -1,191 +1,183 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  type ReactNode,
+  useCallback,
+} from "react";
+import {
+  authService,
+  type AppUser,
+  type UserRole,
+} from "@/services/auth.service";
+import { toast } from "sonner";
 
-export type User = {
-  id: string;
-  email: string;
-  name: string;
-  role: "customer" | "owner";
-  authMethod: "google" | "manual";
-  avatar?: string;
-  createdAt: string;
-};
+export type { AppUser as User, UserRole };
 
 type AuthCtx = {
-  user: User | null;
+  user: AppUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  role: UserRole | null;
+  isOwner: boolean;
+  isCustomer: boolean;
+  login: (email: string, password: string) => Promise<AppUser>;
   register: (
     email: string,
     password: string,
     name: string,
-    role: "customer" | "owner",
-  ) => Promise<void>;
-  loginWithGoogle: (googleUser: any, role: "customer" | "owner") => Promise<void>;
-  logout: () => void;
+    role: UserRole,
+    cafeName?: string,
+  ) => Promise<AppUser>;
+  loginWithGoogle: (role?: UserRole) => Promise<AppUser>;
+  logout: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  updateUserProfile: (data: Partial<AppUser>) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Hydrate from localStorage on mount
+  // Subscribe to Firebase Auth state on mount
   useEffect(() => {
-    const savedUser = localStorage.getItem("kapehan.user");
-    const savedToken = localStorage.getItem("kapehan.token");
+    let isMounted = true;
 
-    if (savedUser && savedToken) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch (e) {
-        console.error("Failed to parse saved user", e);
-        localStorage.removeItem("kapehan.user");
-        localStorage.removeItem("kapehan.token");
+    const unsubscribe = authService.subscribeToAuthChanges((currentUser) => {
+      if (isMounted) {
+        setUser(currentUser);
+        setIsLoading(false);
       }
-    }
+    });
 
-    setIsLoading(false);
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<AppUser> => {
     try {
       setIsLoading(true);
-
-      // TODO: Call backend endpoint POST /api/auth/login
-      // For now, mock the response
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Login failed");
-      }
-
-      const data = await response.json();
-      const newUser: User = {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name,
-        role: data.user.role,
-        authMethod: "manual",
-        avatar: data.user.avatar,
-        createdAt: data.user.createdAt,
-      };
-
-      setUser(newUser);
-      localStorage.setItem("kapehan.user", JSON.stringify(newUser));
-      localStorage.setItem("kapehan.token", data.token);
-    } catch (error) {
-      console.error("Login error:", error);
+      const appUser = await authService.signInWithEmail(email, password);
+      setUser(appUser);
+      toast.success(`Welcome back, ${appUser.name || "friend"}! ☕`);
+      return appUser;
+    } catch (error: any) {
+      const message = error.message || "Failed to sign in. Please check your credentials.";
+      toast.error(message);
       throw error;
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const register = async (
-    email: string,
-    password: string,
-    name: string,
-    role: "customer" | "owner",
-  ) => {
-    try {
-      setIsLoading(true);
-
-      // TODO: Call backend endpoint POST /api/auth/register
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, name, role }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Registration failed");
+  const register = useCallback(
+    async (
+      email: string,
+      password: string,
+      name: string,
+      role: UserRole,
+      cafeName?: string,
+    ): Promise<AppUser> => {
+      try {
+        setIsLoading(true);
+        const appUser = await authService.signUpWithEmail(email, password, name, role, cafeName);
+        setUser(appUser);
+        toast.success(
+          role === "owner"
+            ? `Welcome to Kapéhan Owner Console, ${appUser.name}! 🎉`
+            : `Welcome to Kapéhan, ${appUser.name}! ☕`,
+        );
+        return appUser;
+      } catch (error: any) {
+        const message = error.message || "Registration failed. Please try again.";
+        toast.error(message);
+        throw error;
+      } finally {
+        setIsLoading(false);
       }
+    },
+    [],
+  );
 
-      const data = await response.json();
-      const newUser: User = {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name,
-        role: data.user.role,
-        authMethod: "manual",
-        avatar: data.user.avatar,
-        createdAt: data.user.createdAt,
-      };
-
-      setUser(newUser);
-      localStorage.setItem("kapehan.user", JSON.stringify(newUser));
-      localStorage.setItem("kapehan.token", data.token);
-    } catch (error) {
-      console.error("Registration error:", error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loginWithGoogle = async (googleUser: any, role: "customer" | "owner") => {
-    try {
-      setIsLoading(true);
-
-      // TODO: Call backend endpoint POST /api/auth/google
-      // Send Google credential to backend for verification
-      const response = await fetch("/api/auth/google", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idToken: googleUser.credential, // Google's JWT token
-          role,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Google login failed");
+  const loginWithGoogle = useCallback(
+    async (role: UserRole = "customer"): Promise<AppUser> => {
+      try {
+        setIsLoading(true);
+        const appUser = await authService.signInWithGoogle(role);
+        setUser(appUser);
+        toast.success(`Signed in as ${appUser.name} via Google 🌟`);
+        return appUser;
+      } catch (error: any) {
+        const message = error.message || "Google sign-in failed. Please try again.";
+        toast.error(message);
+        throw error;
+      } finally {
+        setIsLoading(false);
       }
+    },
+    [],
+  );
 
-      const data = await response.json();
-      const newUser: User = {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.name,
-        role: data.user.role,
-        authMethod: "google",
-        avatar: data.user.avatar,
-        createdAt: data.user.createdAt,
-      };
-
-      setUser(newUser);
-      localStorage.setItem("kapehan.user", JSON.stringify(newUser));
-      localStorage.setItem("kapehan.token", data.token);
-    } catch (error) {
-      console.error("Google login error:", error);
-      throw error;
-    } finally {
-      setIsLoading(false);
+  const logout = useCallback(async (): Promise<void> => {
+    try {
+      await authService.signOut();
+      setUser(null);
+      toast.info("You have signed out.");
+    } catch (error: any) {
+      toast.error("Error signing out.");
     }
-  };
+  }, []);
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("kapehan.user");
-    localStorage.removeItem("kapehan.token");
-  };
+  const resetPassword = useCallback(async (email: string): Promise<void> => {
+    try {
+      await authService.resetPassword(email);
+      toast.success(`Password reset email sent to ${email}. Check your inbox!`);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to send password reset email.");
+      throw error;
+    }
+  }, []);
+
+  const updateUserProfile = useCallback(
+    async (data: Partial<AppUser>): Promise<void> => {
+      if (!user) return;
+      try {
+        await authService.updateProfile(user.uid, data);
+        setUser((prev) => (prev ? { ...prev, ...data } : null));
+        toast.success("Profile updated successfully.");
+      } catch (error: any) {
+        toast.error("Failed to update profile.");
+        throw error;
+      }
+    },
+    [user],
+  );
+
+  const role = user?.role || null;
+  const isOwner = role === "owner";
+  const isCustomer = role === "customer";
+  const isAuthenticated = Boolean(user);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading,
-        isAuthenticated: !!user,
+        isAuthenticated,
+        role,
+        isOwner,
+        isCustomer,
         login,
         register,
         loginWithGoogle,
         logout,
+        resetPassword,
+        updateUserProfile,
       }}
     >
       {children}

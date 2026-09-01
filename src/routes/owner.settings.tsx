@@ -2,12 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { TenantHeader } from "@/components/TenantHeader";
 import { useTheme } from "@/components/ThemeProvider";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { cafeService } from "@/services/cafe.service";
 import { PRESETS } from "@/lib/tenants";
 import { Check, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/owner/settings")({
   head: () => ({ meta: [{ title: "Theme · Kapéhan Owner" }] }),
-  component: SettingsPage,
+  component: () => (
+    <ProtectedRoute requiredRole="owner">
+      <SettingsPage />
+    </ProtectedRoute>
+  ),
 });
 
 function SettingsPage() {

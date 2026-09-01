@@ -11,6 +11,8 @@ import {
 import appCss from "../styles.css?url";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/lib/auth-context";
+import { Toaster } from "@/components/ui/sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function NotFoundComponent() {
   return (
@@ -76,13 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#f7f2e8" },
       { title: "Kapéhan — Community coffee for Pampanga" },
-      { name: "description", content: "Discover study-friendly cafés, earn loyalty stamps, and pre-order your brew across Pampanga." },
+      { name: "description", content: "Discover study-friendly cafés, explore menus, and collect digital loyalty stamps across Pampanga." },
       { property: "og:title", content: "Kapéhan — Community coffee for Pampanga" },
-      { property: "og:description", content: "Discover study-friendly cafés, earn loyalty stamps, and pre-order your brew across Pampanga." },
+      { property: "og:description", content: "Discover study-friendly cafés, explore menus, and collect digital loyalty stamps across Pampanga." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Kapéhan — Community coffee for Pampanga" },
-      { name: "twitter:description", content: "Discover study-friendly cafés, earn loyalty stamps, and pre-order your brew across Pampanga." },
+      { name: "twitter:description", content: "Discover study-friendly cafés, explore menus, and collect digital loyalty stamps across Pampanga." },
       { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/56874d09-7ed0-47c5-af4c-7ea78b7e371d/id-preview-18ea067e--f30b0a29-116e-4f28-9bbd-23f82fa6883a.lovable.app-1779552529061.png" },
       { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/56874d09-7ed0-47c5-af4c-7ea78b7e371d/id-preview-18ea067e--f30b0a29-116e-4f28-9bbd-23f82fa6883a.lovable.app-1779552529061.png" },
     ],
@@ -118,11 +120,14 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
-          <Outlet />
-        </AuthProvider>
-      </ThemeProvider>
+      <ErrorBoundary>
+        <ThemeProvider>
+          <AuthProvider>
+            <Outlet />
+            <Toaster richColors position="top-center" closeButton />
+          </AuthProvider>
+        </ThemeProvider>
+      </ErrorBoundary>
     </QueryClientProvider>
   );
 }

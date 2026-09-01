@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { TenantHeader } from "@/components/TenantHeader";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useState, type ChangeEvent } from "react";
 import {
   TrendingUp,
@@ -23,7 +24,11 @@ import {
 
 export const Route = createFileRoute("/owner/")({
   head: () => ({ meta: [{ title: "Owner dashboard · Kapéhan" }] }),
-  component: Dashboard,
+  component: () => (
+    <ProtectedRoute requiredRole="owner">
+      <Dashboard />
+    </ProtectedRoute>
+  ),
 });
 
 const bars = [38, 52, 44, 68, 55, 82, 74];

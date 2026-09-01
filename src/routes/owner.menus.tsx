@@ -3,21 +3,29 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { TenantHeader } from "@/components/TenantHeader";
 import { useTheme } from "@/components/ThemeProvider";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { menuService } from "@/services/menu.service";
 import { List, Plus, Camera, FileText, Flame, Snowflake } from "lucide-react";
 
 export const Route = createFileRoute("/owner/menus")({
   head: () => ({ meta: [{ title: "Menus · Kapéhan Owner" }] }),
-  component: MenusPage,
+  component: () => (
+    <ProtectedRoute requiredRole="owner">
+      <MenusPage />
+    </ProtectedRoute>
+  ),
 });
 
 type DrinkTemperature = "hot" | "cold";
 
 type MenuItem = {
+  id?: string;
   name: string;
   price: string;
   category: string;
   sizes?: string[];
   temperatures?: DrinkTemperature[];
+  available?: boolean;
 };
 
 const defaultMenu: MenuItem[] = [
@@ -82,6 +90,16 @@ function MenusPage() {
   const [extractedItems, setExtractedItems] = useState<MenuItem[]>([]);
   const [extracting, setExtracting] = useState(false);
 
+  // Subscribe to real-time menu in Firestore
+  useEffect(() => {
+    const unsubscribe = menuService.subscribeToMenuItems(tenant.id, (items) => {
+      if (items.length) {
+        setMenuItems(items);
+      }
+    });
+    return () => unsubscribe();
+  }, [tenant.id]);
+
   useEffect(() => {
     setNewItem((current) => {
       const validSizes = (current.sizes ?? []).filter((size) => cupSizes.includes(size));
@@ -102,7 +120,7 @@ function MenusPage() {
     return () => URL.revokeObjectURL(previewUrl);
   }, [photoFile]);
 
-  const handleAddItem = () => {
+  const handleAddItem = async () => {
     if (
       !newItem.name ||
       !newItem.price ||
@@ -112,6 +130,7 @@ function MenusPage() {
     ) {
       return;
     }
+    await menuService.addMenuItem(tenant.id, { ...newItem });
     setMenuItems((current) => [...current, { ...newItem }]);
     setNewItem(emptyMenuItem(cupSizes));
   };

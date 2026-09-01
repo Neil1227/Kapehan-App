@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Café logos and assets
+    match /cafes/{cafeId}/{fileName} {
+      allow read: if true; // Publicly readable for storefronts
+      allow write: if isAuthenticated()
+                   && request.resource.size < 5 * 1024 * 1024 // 5MB max
+                   && request.resource.contentType.matches('image/.*');
+    }
+
+    // User avatars
+    match /users/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId
+                   && request.resource.size < 2 * 1024 * 1024 // 2MB max
+                   && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
